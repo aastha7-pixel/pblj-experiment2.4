@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Form</title>
+</head>
+<body>
+    <h2>User Login</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        // Hardcoded validation (you can later connect to DB)
+        if ("admin".equals(username) && "1234".equals(password)) {
+            out.println("<h2>Welcome, " + username + "!</h2>");
+            out.println("<p>Login Successful.</p>");
+        } else {
+            out.println("<h2>Invalid Credentials</h2>");
+            out.println("<a href='login.html'>Try Again</a>");
+        }
+
+        out.close();
+    }
+}
+<servlet>
+    <servlet-name>LoginServlet</servlet-name>
+    <servlet-class>LoginServlet</servlet-class>
+</servlet>
+
+<servlet-mapping>
+    <servlet-name>LoginServlet</servlet-name>
+    <url-pattern>/LoginServlet</url-pattern>
+</servlet-mapping>
+CREATE DATABASE companydb;
+USE companydb;
+
+CREATE TABLE Employee (
+    EmpID INT PRIMARY KEY,
+    Name VARCHAR(50),
+    Salary DOUBLE
+);
+
+INSERT INTO Employee VALUES (1, 'Alice', 50000), (2, 'Bob', 60000), (3, 'Charlie', 70000);
+import java.io.*;
+import java.sql.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/companydb";
+    private static final String USER = "root";
+    private static final String PASS = "yourpassword";
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String empId = request.getParameter("empId");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(JDBC_URL, USER, PASS);
+            Statement stmt = con.createStatement();
+
+            String query;
+            if (empId != null && !empId.isEmpty()) {
+                query = "SELECT * FROM Employee WHERE EmpID=" + empId;
+            } else {
+                query = "SELECT * FROM Employee";
+            }
+
+            ResultSet rs = stmt.executeQuery(query);
+            out.println("<h2>Employee Records</h2>");
+            out.println("<form method='get' action='EmployeeServlet'>");
+            out.println("Search by ID: <input type='text' name='empId'> <input type='submit' value='Search'>");
+            out.println("</form><br>");
+            out.println("<table border='1'><tr><th>ID</th><th>Name</th><th>Salary</th></tr>");
+
+            while (rs.next()) {
+                out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>" +
+                            rs.getString("Name") + "</td><td>" +
+                            rs.getDouble("Salary") + "</td></tr>");
+            }
+            out.println("</table>");
+
+            con.close();
+        } catch (Exception e) {
+            out.println("<p>Error: " + e.getMessage() + "</p>");
+        }
+    }
+}
+<servlet>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <servlet-class>EmployeeServlet</servlet-class>
+</servlet>
+
+<servlet-mapping>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <url-pattern>/EmployeeServlet</url-pattern>
+</servlet-mapping>
